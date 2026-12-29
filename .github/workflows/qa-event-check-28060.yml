@@ -1,0 +1,38 @@
+name: QA event check
+on:
+  push:
+    branches:
+      - qa-28060-case1a
+      - qa-28060-case1b-push
+      - qa-28060-case2
+  pull_request:
+    branches:
+      - main
+permissions: {}
+jobs:
+  event-check:
+    name: QA event check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Decide result
+        run: |
+          echo "event=${{ github.event_name }} ref=${{ github.ref_name }} head=${{ github.head_ref }} action=${{ github.event.action }} attempt=${{ github.run_attempt }} run=${{ github.run_number }}"
+          if [ "${{ github.event_name }}" = "push" ]; then
+            if [ "${{ github.ref_name }}" = "qa-28060-case1a" ] || [ "${{ github.ref_name }}" = "qa-28060-case1b-push" ] || [ "${{ github.ref_name }}" = "qa-28060-case2" ]; then
+              exit 1
+            fi
+            exit 0
+          fi
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            if [ "${{ github.head_ref }}" = "qa-28060-case2" ] && [ "${{ github.run_attempt }}" = "1" ]; then
+              exit 1
+            fi
+            if [ "${{ github.head_ref }}" = "qa-28060-case3" ]; then
+              if [ "${{ github.event.action }}" = "opened" ]; then
+                sleep 45
+              else
+                sleep 3
+              fi
+            fi
+            exit 0
+          fi
